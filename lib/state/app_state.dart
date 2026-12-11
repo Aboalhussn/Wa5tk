@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/strings.dart';
 import '../models/alarm_item.dart';
-import '../models/cities.dart';
 import '../services/alarm_service.dart';
 import '../theme/app_theme.dart';
 

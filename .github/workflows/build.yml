@@ -24,6 +24,14 @@ jobs:
           channel: stable
           cache: true
 
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.yaml') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Generate platform folders
         run: flutter create --org com.habzbz --project-name wa5tk --platforms android,ios .
 
@@ -37,7 +45,12 @@ jobs:
         id: build
         run: |
           set -o pipefail
-          flutter build apk --release 2>&1 | tee build.log
+          for i in 1 2 3 4; do
+            if flutter build apk --release 2>&1 | tee build.log; then exit 0; fi
+            if ! grep -qE "429|Could not GET|Could not resolve" build.log; then exit 1; fi
+            echo "Network error, retrying in $((i*45))s"; sleep $((i*45))
+          done
+          exit 1
 
       - name: Upload APK
         if: success()
