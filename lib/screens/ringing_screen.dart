@@ -12,6 +12,7 @@ import '../services/alarm_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 
 enum _Stage { ringing, math, shake, done }
 
@@ -182,7 +183,7 @@ class _RingingScreenState extends State<RingingScreen> {
         key: const ValueKey('ring'),
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          MascotSlot(size: 220, p: p, color: fg, label: AppScope.read(context).ar ? 'الشخصية' : 'Mascot'),
+          MascotView(size: 240, themeIndex: AppScope.read(context).themeIndex, mode: MascotMode.ring),
           const SizedBox(height: 32),
           SizedBox(
             width: 220,

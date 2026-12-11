@@ -7,6 +7,7 @@ import '../models/alarm_item.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 import 'edit_alarm_screen.dart';
 import 'home_shell.dart';
 import 'settings_screen.dart';
@@ -108,7 +109,7 @@ class _AlarmsScreenState extends State<AlarmsScreen> {
               ]),
             ),
             const SizedBox(width: 12),
-            MascotSlot(size: 84, p: p, label: st.ar ? 'الشخصية' : 'Mascot'),
+            MascotView(size: 96, themeIndex: st.themeIndex),
           ]),
         ),
         Padding(
