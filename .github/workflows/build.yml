@@ -1,0 +1,74 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate platform folders
+        run: flutter create --org com.habzbz --project-name wa5tk --platforms android,ios .
+
+      - name: Get packages
+        run: flutter pub get 2>&1 | tee pub.log
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.log || true
+
+      - name: Build APK
+        id: build
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee build.log
+
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wa5tk-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish latest release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "وقتك — آخر نسخة"
+          body: "آخر APK تلقائي من فرع main (${{ github.sha }})."
+          prerelease: true
+          files: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Save logs to ci-logs branch
+        if: always()
+        run: |
+          mkdir -p /tmp/logs
+          cp -f pub.log analyze.log build.log /tmp/logs/ 2>/dev/null || true
+          echo "sha=${{ github.sha }}" > /tmp/logs/status.txt
+          echo "build=${{ steps.build.outcome }}" >> /tmp/logs/status.txt
+          flutter --version >> /tmp/logs/status.txt 2>&1 || true
+          cd /tmp/logs
+          git init -q
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -q -b ci-logs
+          git add -A
+          git commit -qm "logs for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
