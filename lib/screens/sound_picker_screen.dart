@@ -1,11 +1,7 @@
-import 'dart:io';
-
 import 'package:audioplayers/audioplayers.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../models/alarm_item.dart';
 import '../state/app_state.dart';
@@ -53,15 +49,12 @@ class _SoundPickerScreenState extends State<SoundPickerScreen> {
   }
 
   Future<void> _pickFile() async {
-    final res = await FilePicker.platform.pickFiles(type: FileType.audio);
-    final path = res?.files.single.path;
-    if (path == null) return;
-    final dir = Directory('${(await getApplicationDocumentsDirectory()).path}/sounds');
-    if (!await dir.exists()) await dir.create(recursive: true);
-    final name = path.split(Platform.pathSeparator).last;
-    final dest = await File(path).copy('${dir.path}/$name');
-    final title = name.contains('.') ? name.substring(0, name.lastIndexOf('.')) : name;
-    _choose(SoundRef('file', dest.path, title, title));
+    try {
+      final r = await _channel.invokeMapMethod<String, String>('pickAudioFile');
+      if (r == null || r['path'] == null) return;
+      final title = r['title'] ?? 'Audio';
+      _choose(SoundRef('file', r['path']!, title, title));
+    } on PlatformException catch (_) {}
   }
 
   @override
